@@ -129,6 +129,8 @@
       "failuresTitle": "一天里失败的原因",
       "jobsTitle": "作业",
       "noJobs": "没有这种状态的作业。",
+      "previous": "上一页",
+      "next": "下一页",
       "attemptsTitle": "每次尝试",
       "requeue": "马上再排",
       "requeued": "已再排。",
@@ -240,6 +242,7 @@
       "save": "保存",
       "register": "登记",
       "zone": "区",
+      "disclosureSubject": "法定披露主体（选填）",
       "ownerSubject": "凭据所属账号的身份标识",
       "windScope": "凭据由服务端保管，不要填写Key。开放给所有账号时共享额度，仍各自确认需求、各自保存私有资料。每天上限0表示不设次数上限；调用保持串行。",
       "windAudience": "谁可以使用这份取数额度",
@@ -257,7 +260,7 @@
         "trial": "已排试采，结果出来会显示在下面。",
         "approve": "已放行。",
         "reject": "已记为审不过。",
-        "update": "已改登记。改过要重新试采才能放行。"
+        "update": "已保存登记。"
       },
       "trialTitle": "试采",
       "reviewTitle": "审核",

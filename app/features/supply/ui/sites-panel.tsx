@@ -86,7 +86,9 @@ export function SitesPanel({ csrfToken }: { csrfToken: string }) {
           </div>
         )}
       </section>
-      {picked ? <ChannelDetail channelId={picked} plugins={plugins} csrfToken={csrfToken} /> : null}
+      {picked ? (
+        <ChannelDetail key={picked} channelId={picked} plugins={plugins} csrfToken={csrfToken} />
+      ) : null}
     </div>
   )
 }

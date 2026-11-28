@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { useChannels, useRegister, useReorder } from '../api/supply'
-import { codeOf, moved } from '../model/supply'
+import { codeOf } from '../model/supply'
 import { ChannelDetail } from './channel-detail'
 import { useErrorText } from './error-text'
 import { RegistrationForm } from './registration-form'
@@ -29,7 +29,6 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
       </p>
     )
   const { items, plugins, auto_pause_after } = channels.data
-  const ids = items.map((c) => c.channel_id)
   const failed = (error: unknown) => setMessage(errorText(codeOf(error)))
 
   return (
@@ -65,7 +64,14 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
                       aria-label={t('channels.up', { name: c.name })}
                       disabled={n === 0 || reorder.isPending}
                       onClick={() =>
-                        reorder.mutate(moved(ids, c.channel_id, -1), { onError: failed })
+                        reorder.mutate(
+                          {
+                            channel_id: c.channel_id,
+                            neighbor: items[n - 1].channel_id,
+                            placement: 'before',
+                          },
+                          { onError: failed },
+                        )
                       }
                     >
                       ↑
@@ -75,7 +81,14 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
                       aria-label={t('channels.down', { name: c.name })}
                       disabled={n === items.length - 1 || reorder.isPending}
                       onClick={() =>
-                        reorder.mutate(moved(ids, c.channel_id, 1), { onError: failed })
+                        reorder.mutate(
+                          {
+                            channel_id: c.channel_id,
+                            neighbor: items[n + 1].channel_id,
+                            placement: 'after',
+                          },
+                          { onError: failed },
+                        )
                       }
                     >
                       ↓
@@ -142,7 +155,9 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
           />
         ) : null}
       </section>
-      {picked ? <ChannelDetail channelId={picked} plugins={plugins} csrfToken={csrfToken} /> : null}
+      {picked ? (
+        <ChannelDetail key={picked} channelId={picked} plugins={plugins} csrfToken={csrfToken} />
+      ) : null}
     </div>
   )
 }

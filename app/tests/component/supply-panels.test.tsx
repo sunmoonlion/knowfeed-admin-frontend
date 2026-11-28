@@ -105,7 +105,7 @@ describe('来源目录', () => {
     await vi.waitFor(() =>
       expect(calls.find((c) => c.method === 'POST')).toMatchObject({
         url: '/api/admin/v1/supply/channels/order',
-        body: { channel_ids: ['sse', 'cninfo'] },
+        body: { channel_id: 'sse', neighbor: 'cninfo', placement: 'before' },
         csrf: 'csrf-token-0123456789-0123456789-abcd',
       }),
     )
@@ -114,6 +114,8 @@ describe('来源目录', () => {
   it('打开一条：没试采成功不能放行；后端拒绝时说人话', async () => {
     serve({
       'GET /api/admin/v1/supply/channels': () => Response.json(list),
+      'GET /api/admin/v1/supply/channels/cninfo': () =>
+        Response.json({ channel: cninfo, events: [], trials: [], trial_current: false }),
       'GET /api/admin/v1/supply/channels/sse': () =>
         Response.json({
           channel: sse,
@@ -126,6 +128,7 @@ describe('来源目录', () => {
               at: '2026-10-29T08:00:00Z',
             },
           ],
+          trial_current: false,
           trials: [],
         }),
       'POST /api/admin/v1/supply/channels/sse/review': () =>
@@ -145,6 +148,13 @@ describe('来源目录', () => {
     expect(calls.at(-1)?.body).toEqual({ decision: 'reject', reason: '要登录' })
     // 放行时要定「区」：默认取渠道现在的
     expect(within(detail).getByLabelText('区')).toHaveValue('disclosure')
+    fireEvent.click(screen.getByRole('button', { name: cninfo.name }))
+    const other = await screen.findByRole('region', { name: cninfo.name })
+    expect(within(other).getByLabelText('凭什么')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: sse.name }))
+    expect(
+      within(await screen.findByRole('region', { name: sse.name })).getByLabelText('凭什么'),
+    ).toHaveValue('')
   })
 })
 
@@ -162,7 +172,7 @@ describe('试采的样例按大类给', () => {
     serve({
       'GET /api/admin/v1/supply/channels': () => Response.json({ ...list, items: [site] }),
       'GET /api/admin/v1/supply/channels/site-www-stats-gov-cn': () =>
-        Response.json({ channel: site, events: [], trials: [] }),
+        Response.json({ channel: site, events: [], trial_current: false, trials: [] }),
       'POST /api/admin/v1/supply/channels/site-www-stats-gov-cn/trials': () =>
         Response.json(
           {
@@ -310,11 +320,14 @@ describe('队列监控', () => {
           tiers: [{ tier: 1, open: 5 }],
           failures: [{ channel_id: 'cninfo', reason: 'knowbase_error', count: 1 }],
         }),
-      'GET /api/admin/v1/supply/jobs': () => Response.json({ items: [job] }),
+      'GET /api/admin/v1/supply/jobs?limit=51&offset=0&status=failed': () =>
+        Response.json({ items: [] }),
+      'GET /api/admin/v1/supply/jobs?limit=51&offset=0': () => Response.json({ items: [job] }),
       'GET /api/admin/v1/supply/jobs/j-1': () =>
         Response.json({
           ...job,
           channel_status: 'active',
+          can_requeue: true,
           attempt_list: [
             {
               started_at: '2026-10-29T08:00:00Z',
@@ -325,7 +338,13 @@ describe('队列监控', () => {
           ],
         }),
       'POST /api/admin/v1/supply/jobs/j-1/requeue': () =>
-        Response.json({ ...job, status: 'queued', channel_status: 'active', attempt_list: [] }),
+        Response.json({
+          ...job,
+          status: 'queued',
+          channel_status: 'active',
+          can_requeue: true,
+          attempt_list: [],
+        }),
     })
     show(<QueuePanel csrfToken="csrf-token-0123456789-0123456789-abcd" />)
     const row = within(await screen.findByRole('table', { name: '队列监控' })).getAllByRole(
@@ -341,10 +360,27 @@ describe('队列监控', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: '马上再排' }))
     expect(await screen.findByText('已再排。')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'failed' } })
+    expect(await screen.findByText(messages.supply.queue.noJobs)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '马上再排' })).toBeNull()
   })
 })
 
 describe('登记表', () => {
+  it('新网站登记保存法定披露主体', () => {
+    const onSubmit = vi.fn()
+    show(<RegistrationForm plugins={list.plugins} pending={false} onSubmit={onSubmit} />)
+    for (const [label, value] of [
+      [messages.supply.form.channelId, 'site-one'],
+      [messages.supply.form.name, '网站'],
+      [messages.supply.form.kind, 'web'],
+      [messages.supply.form.disclosureSubject, '600519.SH'],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    }
+    fireEvent.submit(screen.getByRole('form'))
+    expect(onSubmit.mock.calls[0]?.[0].config).toEqual({ subject: '600519.SH' })
+  })
   it('改登记带上同时最多跑几个，适配器配置原样带回', async () => {
     const onSubmit = vi.fn()
     show(
@@ -425,7 +461,7 @@ describe('Wind 正式登记与试采', () => {
     serve({
       'GET /api/admin/v1/supply/channels': () => Response.json({ ...list, items: [wind] }),
       'GET /api/admin/v1/supply/channels/wind': () =>
-        Response.json({ channel: wind, events: [], trials: [] }),
+        Response.json({ channel: wind, events: [], trial_current: false, trials: [] }),
       'POST /api/admin/v1/supply/channels/wind/trials': () =>
         Response.json(
           {

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import type { Channel, Trial, TrialInput } from '@/contracts/supply'
 
 import { useChannel, useReview, useStatus, useTrial, useUpdate } from '../api/supply'
-import { codeOf, latestTrialOk, statusActions, trialRunning } from '../model/supply'
+import { codeOf, statusActions, trialRunning } from '../model/supply'
 import { RegistrationForm } from './registration-form'
 import { useErrorText } from './error-text'
 
@@ -119,7 +119,7 @@ export function ChannelDetail({ channelId, plugins, csrfToken }: Props) {
 
       <ReviewBox
         channel={channel}
-        canApprove={latestTrialOk(trials)}
+        canApprove={detail.data.trial_current}
         pending={review.isPending}
         onReview={(input) =>
           review.mutate(

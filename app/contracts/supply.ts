@@ -72,7 +72,12 @@ export const trialSchema = z
 export type Trial = z.infer<typeof trialSchema>
 
 export const channelDetailSchema = z
-  .object({ channel: channelSchema, events: z.array(eventSchema), trials: z.array(trialSchema) })
+  .object({
+    channel: channelSchema,
+    trial_current: z.boolean(),
+    events: z.array(eventSchema),
+    trials: z.array(trialSchema),
+  })
   .loose()
 export type ChannelDetail = z.infer<typeof channelDetailSchema>
 
@@ -171,6 +176,7 @@ export const jobsSchema = z.object({ items: z.array(jobSchema) }).loose()
 export const jobDetailSchema = jobSchema
   .extend({
     channel_status: z.string(),
+    can_requeue: z.boolean(),
     attempt_list: z.array(
       z
         .object({

@@ -46,7 +46,7 @@ const keys = {
   sites: ['supply', 'sites'] as const,
   gaps: (kind: string) => ['supply', 'gaps', kind] as const,
   queue: ['supply', 'queue'] as const,
-  jobs: (status: string) => ['supply', 'jobs', status] as const,
+  jobs: (status: string, offset: number) => ['supply', 'jobs', status, offset] as const,
   job: (id: string) => ['supply', 'job', id] as const,
 }
 
@@ -90,11 +90,14 @@ export function useQueue() {
   })
 }
 
-export function useJobs(status: string) {
-  const query = status ? `?status=${seg(status)}` : ''
+export const JOB_PAGE_SIZE = 50
+
+export function useJobs(status: string, offset: number) {
+  const query = new URLSearchParams({ limit: String(JOB_PAGE_SIZE + 1), offset: String(offset) })
+  if (status) query.set('status', status)
   return useQuery({
-    queryKey: keys.jobs(status),
-    queryFn: async () => (await read(jobsSchema, `${BASE}/jobs${query}`)).items,
+    queryKey: keys.jobs(status, offset),
+    queryFn: async () => (await read(jobsSchema, `${BASE}/jobs?${query}`)).items,
   })
 }
 
@@ -102,6 +105,7 @@ export function useJob(id: string | null) {
   return useQuery({
     queryKey: keys.job(id ?? ''),
     enabled: Boolean(id),
+    refetchInterval: id ? 15000 : false,
     queryFn: () => read(jobDetailSchema, `${BASE}/jobs/${seg(id ?? '')}`),
   })
 }
@@ -166,12 +170,13 @@ export function useStatus(csrfToken: string) {
 }
 
 export function useReorder(csrfToken: string) {
-  return useSupplyMutation((channel_ids: string[]) =>
-    read(channelListSchema, `${BASE}/channels/order`, {
-      method: 'POST',
-      body: { channel_ids },
-      csrfToken,
-    }),
+  return useSupplyMutation(
+    (body: { channel_id: string; neighbor: string; placement: 'before' | 'after' }) =>
+      read(channelListSchema, `${BASE}/channels/order`, {
+        method: 'POST',
+        body,
+        csrfToken,
+      }),
   )
 }
 

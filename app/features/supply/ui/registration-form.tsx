@@ -44,6 +44,8 @@ export function RegistrationForm({ plugins, initial, pending, onSubmit }: Props)
   const [render, setRender] = useState(initial?.render_allowed ?? false)
   const [robots, setRobots] = useState(initial?.obey_robots ?? true)
   const [reason, setReason] = useState('')
+  const [subject, setSubject] = useState(String(initial?.config.subject ?? ''))
+  const siteSubject = kind !== 'catalog' && plugin !== 'wind-mcp'
   const [ownerSubject, setOwnerSubject] = useState(String(initial?.config.owner_subject ?? ''))
   const [audience, setAudience] = useState(String(initial?.config.audience ?? 'owner'))
   const editing = Boolean(initial)
@@ -70,6 +72,11 @@ export function RegistrationForm({ plugins, initial, pending, onSubmit }: Props)
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
+        const config = { ...initial?.config }
+        if (siteSubject) {
+          if (subject.trim()) config.subject = subject.trim()
+          else delete config.subject
+        }
         onSubmit(
           {
             name: name.trim(),
@@ -88,7 +95,7 @@ export function RegistrationForm({ plugins, initial, pending, onSubmit }: Props)
             config:
               plugin === 'wind-mcp'
                 ? { ...initial?.config, owner_subject: ownerSubject.trim(), audience }
-                : (initial?.config ?? {}),
+                : config,
           },
           { channelId: channelId.trim(), reason: reason.trim() },
         )
@@ -153,6 +160,12 @@ export function RegistrationForm({ plugins, initial, pending, onSubmit }: Props)
           ))}
         </select>
       </div>
+      {siteSubject ? (
+        <div className="schema-field">
+          <label htmlFor="supply-subject">{t('form.disclosureSubject')}</label>
+          <input id="supply-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+        </div>
+      ) : null}
       {plugin === 'wind-mcp' ? (
         <div className="schema-field">
           <label htmlFor="supply-owner">{t('form.ownerSubject')}</label>

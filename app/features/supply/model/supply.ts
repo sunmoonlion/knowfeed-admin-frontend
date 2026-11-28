@@ -2,24 +2,9 @@
 
 import type { Channel, Trial } from '@/contracts/supply'
 
-// 排先后：把一条往前或往后挪一位，回整份新顺序（切合时按这个顺序试渠道）
-export function moved(ids: readonly string[], id: string, delta: -1 | 1): string[] {
-  const order = [...ids]
-  const from = order.indexOf(id)
-  const to = from + delta
-  if (from < 0 || to < 0 || to >= order.length) return order
-  ;[order[from], order[to]] = [order[to], order[from]]
-  return order
-}
-
 // 逗号、空白、顿号分开的一串（类型）
 export function splitList(text: string): string[] {
   return [...new Set(text.split(/[\s,，、]+/).filter(Boolean))]
-}
-
-// 放行要最近一次试采成功（后端还会核它比最近一次改登记新）
-export function latestTrialOk(trials: readonly Trial[]): boolean {
-  return trials[0]?.status === 'ok'
 }
 
 export function trialRunning(trials: readonly Trial[]): boolean {

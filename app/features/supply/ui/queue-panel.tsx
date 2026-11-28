@@ -3,7 +3,7 @@
 import { useFormatter, useNow, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
-import { useJob, useJobs, useQueue, useRequeue } from '../api/supply'
+import { JOB_PAGE_SIZE, useJob, useJobs, useQueue, useRequeue } from '../api/supply'
 import { codeOf, hoursSince } from '../model/supply'
 import { useErrorText } from './error-text'
 
@@ -20,9 +20,12 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
   const errorText = useErrorText()
   const queue = useQueue()
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('')
-  const jobs = useJobs(status)
+  const [offset, setOffset] = useState(0)
+  const jobs = useJobs(status, offset)
+  const visible = jobs.data?.slice(0, JOB_PAGE_SIZE)
   const [picked, setPicked] = useState<string | null>(null)
-  const job = useJob(picked)
+  const selected = !jobs.isError && visible?.some((row) => row.job_id === picked) ? picked : null
+  const job = useJob(selected)
   const requeue = useRequeue(csrfToken)
   const [message, setMessage] = useState<string | null>(null)
   const when = (at: string | null) =>
@@ -114,7 +117,12 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
           <select
             id="supply-job-status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as (typeof STATUSES)[number])}
+            onChange={(e) => {
+              setStatus(e.target.value as (typeof STATUSES)[number])
+              setOffset(0)
+              setPicked(null)
+              setMessage(null)
+            }}
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -128,10 +136,10 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
             {message}
           </p>
         ) : null}
-        {jobs.data && jobs.data.length === 0 ? (
-          <p className="crud-state">{t('queue.noJobs')}</p>
-        ) : null}
-        {jobs.data && jobs.data.length > 0 ? (
+        {jobs.isError || (selected && job.isError) ? <p role="alert">{t('failed')}</p> : null}
+        {jobs.isPending || (selected && job.isPending) ? <p>{t('loading')}</p> : null}
+        {visible && visible.length === 0 ? <p className="crud-state">{t('queue.noJobs')}</p> : null}
+        {visible && visible.length > 0 ? (
           <div className="crud-table-wrap">
             <table className="crud-table">
               <caption className="sr-only">{t('queue.jobsTitle')}</caption>
@@ -148,7 +156,7 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
                 </tr>
               </thead>
               <tbody>
-                {jobs.data.map((j) => (
+                {visible.map((j) => (
                   <tr key={j.job_id}>
                     <td className="font-mono">{j.channel_id}</td>
                     <td>
@@ -174,7 +182,25 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
             </table>
           </div>
         ) : null}
-        {job.data ? (
+        {offset > 0 || (jobs.data?.length ?? 0) > JOB_PAGE_SIZE ? (
+          <div className="reference-actions">
+            {([-1, 1] as const).map((direction) => (
+              <button
+                key={direction}
+                type="button"
+                disabled={direction < 0 ? offset === 0 : (jobs.data?.length ?? 0) <= JOB_PAGE_SIZE}
+                onClick={() => {
+                  setPicked(null)
+                  setMessage(null)
+                  setOffset(offset + direction * JOB_PAGE_SIZE)
+                }}
+              >
+                {t(direction < 0 ? 'queue.previous' : 'queue.next')}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {selected && !job.isError && job.data?.job_id === selected ? (
           <div>
             <h3>{t('queue.attemptsTitle')}</h3>
             <ul className="text-sm">
@@ -185,12 +211,12 @@ export function QueuePanel({ csrfToken }: { csrfToken: string }) {
                 </li>
               ))}
             </ul>
-            {job.data.status === 'queued' || job.data.status === 'waiting' ? (
+            {job.data.can_requeue ? (
               <button
                 type="button"
                 disabled={requeue.isPending}
                 onClick={() =>
-                  requeue.mutate(job.data.job_id, {
+                  requeue.mutate(selected, {
                     onSuccess: () => setMessage(t('queue.requeued')),
                     onError: (error) => setMessage(errorText(codeOf(error))),
                   })

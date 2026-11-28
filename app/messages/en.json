@@ -129,6 +129,8 @@
       "failuresTitle": "Failure reasons in a day",
       "jobsTitle": "Jobs",
       "noJobs": "No jobs in this status.",
+      "previous": "Previous page",
+      "next": "Next page",
       "attemptsTitle": "Attempts",
       "requeue": "Queue now",
       "requeued": "Queued again.",
@@ -240,6 +242,7 @@
       "save": "Save",
       "register": "Register",
       "zone": "Zone",
+      "disclosureSubject": "Disclosure subject (optional)",
       "ownerSubject": "Credential owner subject",
       "windScope": "Credentials stay on the server; do not enter a key. All users share quota but confirm their own requests and receive private copies. Zero daily cap means unlimited calls; execution remains serial.",
       "windAudience": "Who can use this data account",
@@ -257,7 +260,7 @@
         "trial": "Trial queued; the result will show below.",
         "approve": "Approved.",
         "reject": "Rejected.",
-        "update": "Registration changed. Run a new trial before approving."
+        "update": "Registration saved."
       },
       "trialTitle": "Trial",
       "reviewTitle": "Review",
