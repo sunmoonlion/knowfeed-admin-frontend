@@ -232,30 +232,4 @@ export const infoApi = {
       body: input,
     })
   },
-
-  createDistribution(documentVersionId: string, targetDataset?: string, csrfToken?: string) {
-    return requestJson<InfoDistribution>('/api/admin/distributions/knowledge', {
-      method: 'POST',
-      csrfToken,
-      body: {
-        document_version_id: documentVersionId,
-        target_dataset: targetDataset || null,
-        dispatch: false,
-      },
-    })
-  },
-
-  dispatchDistribution(distributionId: string, csrfToken?: string) {
-    return requestJson<InfoDistribution>(`/api/admin/distributions/${distributionId}/dispatch`, {
-      method: 'POST',
-      csrfToken,
-    })
-  },
-
-  retryDistribution(distributionId: string, csrfToken?: string) {
-    return requestJson<InfoDistribution>(`/api/admin/distributions/${distributionId}/retry`, {
-      method: 'POST',
-      csrfToken,
-    })
-  },
 }
