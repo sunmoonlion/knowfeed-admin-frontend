@@ -1,3 +1,4 @@
+import { rolesForPage } from '@/lib/staff-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // 缺口清单（SDD 0045 第四节）：「无法满足」的需求按类型汇总，平台人员据此补渠道。
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  await requireAnyRole(locale, ['admin', 'operator'])
+  await requireAnyRole(locale, rolesForPage('supply-gaps'))
   const t = await getTranslations('supply.gaps')
   return (
     <div>

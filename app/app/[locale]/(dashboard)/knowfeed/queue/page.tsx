@@ -1,3 +1,4 @@
+import { rolesForPage } from '@/lib/staff-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // 队列监控（SDD 0045 第 3.3 节）：各渠道的作业、尝试与积压。
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  const session = await requireAnyRole(locale, ['admin', 'operator'])
+  const session = await requireAnyRole(locale, rolesForPage('supply-queue'))
   const t = await getTranslations('supply.queue')
   return (
     <div>

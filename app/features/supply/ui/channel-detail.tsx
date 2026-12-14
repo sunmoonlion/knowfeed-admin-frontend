@@ -13,11 +13,13 @@ import { useErrorText } from './error-text'
 type Props = {
   channelId: string
   plugins: readonly { name: string; kind: string }[]
+  canManage: boolean
+  canReview: boolean
   csrfToken: string
 }
 
 // 一条渠道：启停、试采、审核、改登记、审核记录（0045 第 3.1 节）
-export function ChannelDetail({ channelId, plugins, csrfToken }: Props) {
+export function ChannelDetail({ channelId, plugins, csrfToken, canManage, canReview }: Props) {
   const t = useTranslations('supply')
   const format = useFormatter()
   const errorText = useErrorText()
@@ -80,80 +82,87 @@ export function ChannelDetail({ channelId, plugins, csrfToken }: Props) {
         </p>
       ) : null}
 
-      <h3>{t('detail.statusTitle')}</h3>
-      <div className="reference-actions">
-        <input
-          aria-label={t('detail.statusReason')}
-          placeholder={t('detail.statusReason')}
-          value={statusReason}
-          onChange={(e) => setStatusReason(e.target.value)}
-        />
-        {statusActions(channel).map((action) => (
-          <button
-            key={action}
-            type="button"
-            disabled={status.isPending}
-            onClick={() =>
-              status.mutate(
-                { id: channel.channel_id, action, reason: statusReason.trim() || undefined },
-                { onSuccess: () => done(t(`detail.done.${action}`)), onError: failed },
+      {canManage && (
+        <>
+          <h3>{t('detail.statusTitle')}</h3>
+          <div className="reference-actions">
+            <input
+              aria-label={t('detail.statusReason')}
+              placeholder={t('detail.statusReason')}
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+            />
+            {statusActions(channel).map((action) => (
+              <button
+                key={action}
+                type="button"
+                disabled={status.isPending}
+                onClick={() =>
+                  status.mutate(
+                    { id: channel.channel_id, action, reason: statusReason.trim() || undefined },
+                    { onSuccess: () => done(t(`detail.done.${action}`)), onError: failed },
+                  )
+                }
+              >
+                {t(`action.${action}`)}
+              </button>
+            ))}
+          </div>
+
+          <TrialBox
+            channel={channel}
+            trials={trials}
+            pending={trial.isPending}
+            onRun={(input) =>
+              trial.mutate(
+                { id: channel.channel_id, ...input },
+                { onSuccess: () => done(t('detail.done.trial')), onError: failed },
               )
             }
-          >
-            {t(`action.${action}`)}
-          </button>
-        ))}
-      </div>
-
-      <TrialBox
-        channel={channel}
-        trials={trials}
-        pending={trial.isPending}
-        onRun={(input) =>
-          trial.mutate(
-            { id: channel.channel_id, ...input },
-            { onSuccess: () => done(t('detail.done.trial')), onError: failed },
-          )
-        }
-      />
-
-      <ReviewBox
-        channel={channel}
-        canApprove={detail.data.trial_current}
-        pending={review.isPending}
-        onReview={(input) =>
-          review.mutate(
-            { id: channel.channel_id, ...input },
-            { onSuccess: () => done(t(`detail.done.${input.decision}`)), onError: failed },
-          )
-        }
-      />
-
-      <h3>{t('detail.editTitle')}</h3>
-      {editing ? (
-        <RegistrationForm
-          plugins={plugins}
-          initial={channel}
-          pending={update.isPending}
-          onSubmit={(input, { reason }) =>
-            update.mutate(
-              { id: channel.channel_id, ...input, reason },
-              {
-                onSuccess: () => {
-                  setEditing(false)
-                  done(t('detail.done.update'))
-                },
-                onError: failed,
-              },
+          />
+        </>
+      )}
+      {canReview && (
+        <ReviewBox
+          channel={channel}
+          canApprove={detail.data.trial_current}
+          pending={review.isPending}
+          onReview={(input) =>
+            review.mutate(
+              { id: channel.channel_id, ...input },
+              { onSuccess: () => done(t(`detail.done.${input.decision}`)), onError: failed },
             )
           }
         />
-      ) : (
-        <button type="button" onClick={() => setEditing(true)}>
-          {t('detail.edit')}
-        </button>
       )}
-
+      {canManage && (
+        <>
+          <h3>{t('detail.editTitle')}</h3>
+          {editing ? (
+            <RegistrationForm
+              plugins={plugins}
+              initial={channel}
+              pending={update.isPending}
+              onSubmit={(input, { reason }) =>
+                update.mutate(
+                  { id: channel.channel_id, ...input, reason },
+                  {
+                    onSuccess: () => {
+                      setEditing(false)
+                      done(t('detail.done.update'))
+                    },
+                    onError: failed,
+                  },
+                )
+              }
+            />
+          ) : (
+            <button type="button" onClick={() => setEditing(true)}>
+              {t('detail.edit')}
+            </button>
+          )}
+        </>
+      )}
       <h3>{t('detail.eventsTitle')}</h3>
       {events.length === 0 ? (
         <p className="crud-state">{t('detail.noEvents')}</p>

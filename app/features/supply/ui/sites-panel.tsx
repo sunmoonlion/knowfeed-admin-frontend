@@ -9,7 +9,13 @@ import { ChannelDetail } from './channel-detail'
 
 // 待审网站（0045 第 3.1 节）：通用网页按网站审。用户给的网址落在没登记的网站上自动建一条，
 // 需求等审核；超过时限没人审，在等的需求项转「无法满足」。待审太多、等太久在这里告警
-export function SitesPanel({ csrfToken }: { csrfToken: string }) {
+export function SitesPanel({
+  csrfToken,
+  canReview = false,
+}: {
+  csrfToken: string
+  canReview?: boolean
+}) {
   const t = useTranslations('supply')
   const format = useFormatter()
   const now = useNow()
@@ -87,7 +93,14 @@ export function SitesPanel({ csrfToken }: { csrfToken: string }) {
         )}
       </section>
       {picked ? (
-        <ChannelDetail key={picked} channelId={picked} plugins={plugins} csrfToken={csrfToken} />
+        <ChannelDetail
+          canManage
+          canReview={canReview}
+          key={picked}
+          channelId={picked}
+          plugins={plugins}
+          csrfToken={csrfToken}
+        />
       ) : null}
     </div>
   )

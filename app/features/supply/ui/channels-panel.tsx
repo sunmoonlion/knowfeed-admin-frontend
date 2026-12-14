@@ -11,7 +11,15 @@ import { RegistrationForm } from './registration-form'
 
 // 来源目录（0045 第 3.1 节）：渠道的登记、审核与试采、在用 / 暂停 / 停用、先后。
 // 加渠道是登记一条记录，不改代码；审过才会被切合用上，按这里的先后试
-export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
+export function ChannelsPanel({
+  csrfToken,
+  canManage = true,
+  canReview = true,
+}: {
+  csrfToken: string
+  canManage?: boolean
+  canReview?: boolean
+}) {
   const t = useTranslations('supply')
   const errorText = useErrorText()
   const channels = useChannels()
@@ -59,40 +67,44 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
               {items.map((c, n) => (
                 <tr key={c.channel_id}>
                   <td>
-                    <button
-                      type="button"
-                      aria-label={t('channels.up', { name: c.name })}
-                      disabled={n === 0 || reorder.isPending}
-                      onClick={() =>
-                        reorder.mutate(
-                          {
-                            channel_id: c.channel_id,
-                            neighbor: items[n - 1].channel_id,
-                            placement: 'before',
-                          },
-                          { onError: failed },
-                        )
-                      }
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t('channels.down', { name: c.name })}
-                      disabled={n === items.length - 1 || reorder.isPending}
-                      onClick={() =>
-                        reorder.mutate(
-                          {
-                            channel_id: c.channel_id,
-                            neighbor: items[n + 1].channel_id,
-                            placement: 'after',
-                          },
-                          { onError: failed },
-                        )
-                      }
-                    >
-                      ↓
-                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={t('channels.up', { name: c.name })}
+                          disabled={n === 0 || reorder.isPending}
+                          onClick={() =>
+                            reorder.mutate(
+                              {
+                                channel_id: c.channel_id,
+                                neighbor: items[n - 1].channel_id,
+                                placement: 'before',
+                              },
+                              { onError: failed },
+                            )
+                          }
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={t('channels.down', { name: c.name })}
+                          disabled={n === items.length - 1 || reorder.isPending}
+                          onClick={() =>
+                            reorder.mutate(
+                              {
+                                channel_id: c.channel_id,
+                                neighbor: items[n + 1].channel_id,
+                                placement: 'after',
+                              },
+                              { onError: failed },
+                            )
+                          }
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )}
                   </td>
                   <td>
                     <button
@@ -130,12 +142,14 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
             </tbody>
           </table>
         </div>
-        <div className="reference-actions">
-          <button type="button" onClick={() => setAdding((v) => !v)}>
-            {adding ? t('channels.closeRegister') : t('channels.openRegister')}
-          </button>
-        </div>
-        {adding ? (
+        {canManage && (
+          <div className="reference-actions">
+            <button type="button" onClick={() => setAdding((v) => !v)}>
+              {adding ? t('channels.closeRegister') : t('channels.openRegister')}
+            </button>
+          </div>
+        )}
+        {canManage && adding ? (
           <RegistrationForm
             plugins={plugins}
             pending={register.isPending}
@@ -156,7 +170,14 @@ export function ChannelsPanel({ csrfToken }: { csrfToken: string }) {
         ) : null}
       </section>
       {picked ? (
-        <ChannelDetail key={picked} channelId={picked} plugins={plugins} csrfToken={csrfToken} />
+        <ChannelDetail
+          canManage={canManage}
+          canReview={canReview}
+          key={picked}
+          channelId={picked}
+          plugins={plugins}
+          csrfToken={csrfToken}
+        />
       ) : null}
     </div>
   )

@@ -1,3 +1,4 @@
+import { rolesForPage } from './staff-access'
 import {
   ChartNoAxesCombined,
   CircleAlert,
@@ -41,28 +42,28 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     path: '/knowfeed/channels',
     labelKey: 'supplyChannels',
     icon: ListChecks,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('supply-channels'),
   },
   {
     key: 'supply-sites',
     path: '/knowfeed/sites',
     labelKey: 'supplySites',
     icon: Globe,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('supply-sites'),
   },
   {
     key: 'supply-gaps',
     path: '/knowfeed/gaps',
     labelKey: 'supplyGaps',
     icon: CircleAlert,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('supply-gaps'),
   },
   {
     key: 'supply-queue',
     path: '/knowfeed/queue',
     labelKey: 'supplyQueue',
     icon: ListOrdered,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('supply-queue'),
   },
   {
     key: 'reference',
