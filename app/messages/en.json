@@ -81,7 +81,7 @@
   },
   "InfoCrawl": {
     "title": "Knowfeed crawl",
-    "description": "Knowfeed Admin crawl and distribution console"
+    "description": "KnowFeed collection and supply management"
   },
   "supply": {
     "loading": "Loading…",

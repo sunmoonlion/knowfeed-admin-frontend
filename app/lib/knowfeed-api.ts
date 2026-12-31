@@ -27,20 +27,6 @@ export interface InfoDocumentVersion {
   updated_at: string
 }
 
-export interface InfoDistribution {
-  id: string
-  document_id: string
-  document_version_id: string
-  target_app: string
-  target_dataset?: string | null
-  content_hash: string
-  status: string
-  payload: Record<string, unknown>
-  last_error?: string | null
-  created_at: string
-  updated_at: string
-}
-
 export interface InfoSource {
   id: string
   code: string
@@ -99,15 +85,6 @@ export const infoApi = {
 
   listVersions(documentId: string) {
     return requestJson<InfoDocumentVersion[]>(`/api/documents/${documentId}/versions`)
-  },
-
-  listDistributions(versionId: string, status?: string) {
-    return requestJson<InfoDistribution[]>(
-      `/api/admin/distributions${queryString({
-        document_version_id: versionId,
-        status,
-      })}`,
-    )
   },
 
   createCrawlJob(

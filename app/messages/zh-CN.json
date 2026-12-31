@@ -81,7 +81,7 @@
   },
   "InfoCrawl": {
     "title": "资讯采集",
-    "description": "Knowfeed Admin 领域采集与分发控制台"
+    "description": "KnowFeed 采集与供给管理"
   },
   "supply": {
     "loading": "加载中…",
